@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表格轉圖工作台 v1.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --primary: #2563eb;
+    --ok: #059669;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+  header {
+    background: #111827;
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand { font-weight: 700; font-size: 16px; }
+  .save-status { font-size: 12px; color: #9ca3af; }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  button, .btn {
+    font-size: 14px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    background: #e5e7eb;
+    color: #111827;
+    font-weight: 600;
+  }
+  button:hover { filter: brightness(0.95); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-dark { background: #374151; color: #f9fafb; }
+  .btn-sm { font-size: 12px; padding: 4px 8px; }
+
+  .container { max-width: 1100px; margin: 14px auto; padding: 0 12px; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    white-space: nowrap;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: #374151;
+    padding: 9px 14px;
+    border-radius: 8px;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 15px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  label.lbl {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+  input[type="text"], select, textarea {
+    width: 100%;
+    font-size: 16px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  .mono-ta { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .check-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; }
+
+  /* Preview & Export Stage */
+  .stage-wrap {
+    overflow-x: auto;
+    padding: 10px;
+    background: #e5e7eb;
+    border-radius: 8px;
+    margin-top: 10px;
+  }
+  .capture-stage {
+    margin: 0 auto;
+    padding: 18px;
+    border-radius: 10px;
+    box-sizing: border-box;
+  }
+
+  /* Themes */
+  .theme-dark { background: #18181b; color: #f4f4f5; }
+  .theme-dark .t-th { background: #09090b; color: #fbbf24; border-bottom: 3px solid #f59e0b; }
+  .theme-dark .t-td { background: #27272a; color: #f4f4f5; border-color: #3f3f46; }
+  .theme-dark .t-td-alt { background: #202024; }
+  .theme-dark .t-first-col { background: #1f2937 !important; color: #f9fafb; font-weight: 700; }
+
+  .theme-light { background: #ffffff; color: #1f2937; border: 1px solid #e5e7eb; }
+  .theme-light .t-th { background: #1e293b; color: #ffffff; border-bottom: 3px solid #2563eb; }
+  .theme-light .t-td { background: #f8fafc; color: #1f2937; border-color: #cbd5e1; }
+  .theme-light .t-td-alt { background: #ffffff; }
+  .theme-light .t-first-col { background: #e2e8f0 !important; color: #0f172a; font-weight: 700; }
+
+  .theme-warm { background: #fffbeb; color: #292524; border: 1px solid #fde68a; }
+  .theme-warm .t-th { background: #451a03; color: #fef3c7; border-bottom: 3px solid #d97706; }
+  .theme-warm .t-td { background: #fef3c7; color: #292524; border-color: #fcd34d; }
+  .theme-warm .t-td-alt { background: #fffbeb; }
+  .theme-warm .t-first-col { background: #fde68a !important; color: #451a03; font-weight: 700; }
+
+  /* Table Border Styles */
+  table.render-tbl { width: 100%; }
+  table.style-border { border-collapse: collapse; }
+  table.style-border th, table.style-border td { border: 1px solid; }
+
+  table.style-horizontal { border-collapse: collapse; }
+  table.style-horizontal th, table.style-horizontal td {
+    border-top: none; border-left: none; border-right: none; border-bottom: 1px solid;
+  }
+
+  table.style-gap { border-collapse: separate; border-spacing: 6px; }
+  table.style-gap th, table.style-gap td {
+    border: none;
+    border-radius: 6px;
+  }
+
+  .nowrap td, .nowrap th { white-space: nowrap; }
+  .wrap td, .wrap th { word-break: break-word; }
+
+  /* Element Auto-Colors */
+  .elem-fire { background: #ef4444 !important; color: #ffffff !important; font-weight: 700; }
+  .elem-water { background: #38bdf8 !important; color: #0f172a !important; font-weight: 700; }
+  .elem-thunder { background: #facc15 !important; color: #0f172a !important; font-weight: 700; }
+  .elem-ice { background: #bae6fd !important; color: #0c4a6e !important; font-weight: 700; }
+  .elem-dragon { background: #a855f7 !important; color: #ffffff !important; font-weight: 700; }
+
+  /* MH Weakness Symbols */
+  .wk-4 { color: #f87171; font-weight: 900; }
+  .wk-3 { color: #4ade80; font-weight: 700; }
+  .wk-2 { color: #60a5fa; font-weight: 700; }
+  .wk-1 { color: #9ca3af; }
+  .wk-0 { color: #52525b; }
+  .theme-light .wk-4 { color: #dc2626; }
+  .theme-light .wk-3 { color: #16a34a; }
+  .theme-light .wk-2 { color: #2563eb; }
+  .theme-light .wk-1 { color: #64748b; }
+  .theme-light .wk-0 { color: #94a3b8; }
+
+  .png-result {
+    max-width: 100%;
+    border: 2px solid var(--ok);
+    border-radius: 8px;
+    margin-top: 10px;
+    display: none;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .icon-cell-img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; display: block; margin: 0 auto; }
+  .tbl-title-head { text-align: center; font-weight: 800; font-size: 1.2em; margin-bottom: 10px; }
+  .tbl-note-box { margin-top: 12px; font-size: 0.9em; line-height: 1.6; opacity: 0.92; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="brand">📊 表格轉圖工作台 v1.0</div>
+      <div id="saveStatus" class="save-status">已就緒（自動暫存於瀏覽器）</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-danger btn-sm" onclick="clearCurrentCache()">清快取／重設</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs" id="mainTabs">
+    <button class="tab-btn active" data-tab="table">表格轉圖（CSV / Excel / MD）</button>
+    <button class="tab-btn" data-tab="text">自由純文字轉圖</button>
+    <button class="tab-btn" data-tab="mh_weak">MH 弱點肉質表專用</button>
+  </div>
+
+  <!-- Shared Style Controls -->
+  <div class="card">
+    <h3>🎨 樣式、框線與字型控制</h3>
+    <div class="ctrl-grid">
+      <div>
+        <label class="lbl">配色主題</label>
+        <select id="optTheme" onchange="renderAll()">
+          <option value="theme-dark">深色遊戲風</option>
+          <option value="theme-light">簡潔白底風</option>
+          <option value="theme-warm">暖色筆記風</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">框線風格</label>
+        <select id="optBorder" onchange="renderAll()">
+          <option value="style-gap">無色框＋留白塊（Gap Cards）</option>
+          <option value="style-horizontal">極簡橫線（Horizontal）</option>
+          <option value="style-border">傳統實線框線（Border）</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">字體風格</label>
+        <select id="optFont" onchange="renderAll()">
+          <option value="sans">清晰黑體（預設）</option>
+          <option value="mono">等寬字體（Monospace）</option>
+          <option value="round">圓體／筆記風</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">畫布寬度（px）</label>
+        <select id="optWidth" onchange="renderAll()">
+          <option value="600px">手機好讀 (600px)</option>
+          <option value="800px" selected>部落格 / DC (800px)</option>
+          <option value="1000px">寬版大表 (1000px)</option>
+          <option value="fit-content">自動貼合內容</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">內文字級：<span id="lblBodySize">15</span>px</label>
+        <input type="range" id="optBodySize" min="11" max="26" value="15" oninput="syncLabels();renderAll()">
+      </div>
+      <div>
+        <label class="lbl">欄題字級：<span id="lblHeadSize">16</span>px</label>
+        <input type="range" id="optHeadSize" min="12" max="28" value="16" oninput="syncLabels();renderAll()">
+      </div>
+      <div>
+        <label class="lbl">行距：<span id="lblLineH">1.45</span></label>
+        <input type="range" id="optLineH" min="1.15" max="1.9" step="0.05" value="1.45" oninput="syncLabels();renderAll()">
+      </div>
+      <div>
+        <label class="lbl">儲存格留白（Padding）：<span id="lblPad">10</span>px</label>
+        <input type="range" id="optPad" min="4" max="20" value="10" oninput="syncLabels();renderAll()">
+      </div>
+    </div>
+    <div class="check-row">
+      <label><input type="checkbox" id="optBoldBody" onchange="renderAll()"> 內文加粗</label>
+      <label><input type="checkbox" id="optWrap" checked onchange="renderAll()"> 自動換行（防爆版）</label>
+      <label><input type="checkbox" id="optCenter" checked onchange="renderAll()"> 文字置中</label>
+      <label><input type="checkbox" id="optZebra" checked onchange="renderAll()"> 斑馬紋隔行變色</label>
+    </div>
+  </div>
+
+  <!-- Tab 1: Table Converter -->
+  <div id="panel-table" class="panel active">
+    <div class="card">
+      <h3>1. 批次貼上資料（自動偵測 TSV / Markdown / CSV / |）</h3>
+      <div style="margin-bottom:8px;">
+        <label class="lbl">表格總標題（選填，留空不顯示）</label>
+        <input type="text" id="tblTitle" placeholder="例如：R8 & R7 防具屬弱對照表" oninput="saveDraft();renderAll()">
+      </div>
+      <textarea id="tblInput" class="mono-ta" placeholder="直接貼上 Excel / Google Sheets / Markdown 表格 / CSV..." oninput="saveDraft()"></textarea>
+      <div class="check-row" style="margin-bottom:8px;">
+        <label><input type="checkbox" id="tblHasHead" checked onchange="saveDraft();renderAll()"> 第一列為欄題（&lt;th&gt;）</label>
+        <label><input type="checkbox" id="tblFirstCol" onchange="saveDraft();renderAll()"> 第一欄加粗／獨立底色</label>
+        <label><input type="checkbox" id="tblElemColor" onchange="saveDraft();renderAll()"> 屬性關鍵字自動上色（火/水/雷/冰/龍）</label>
+        <label><input type="checkbox" id="tblShowIcon" onchange="saveDraft();renderIconList();renderAll()"> 啟用左側選填小圖示欄</label>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="parseAndRenderTable()">解析並更新表格</button>
+        <button onclick="copyTableHtml()">複製純 HTML 表格</button>
+      </div>
+      <div id="icon-upload-area" style="margin-top:10px; display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Free Plain Text -->
+  <div id="panel-text" class="panel">
+    <div class="card">
+      <h3>自由純文字排版轉圖</h3>
+      <div style="margin-bottom:8px;">
+        <label class="lbl">卡片標題（選填）</label>
+        <input type="text" id="freeTitle" placeholder="例如：今日活動提醒" oninput="saveDraft();renderAll()">
+      </div>
+      <textarea id="freeText" style="min-height:180px;" placeholder="貼上任何純文字，直接調整上方字型與背景後匯出圖片..." oninput="saveDraft();renderAll()"></textarea>
+    </div>
+  </div>
+
+  <!-- Tab 3: MH Weakness Table -->
+  <div id="panel-mh_weak" class="panel">
+    <div class="card">
+      <h3>MH 弱點肉質表專用（自動解析 ❚ 與 |，並將 ■ ● ◎ ◌ × 上色）</h3>
+      <textarea id="wkInput" class="mono-ta" style="min-height:220px;" oninput="saveDraft();renderAll()">── 1【纏蛙】──
+Chatacabra | チャタカブラ
+
+部位 |斬|打|彈 ❚ 火|水|雷|冰|龍
+頭    |■ |■ |■ ❚◌ |◌ |● |◌ |×
+舌    |■ |■ |■ ❚◌ |◌ |● |◎ |×
+軀    |● |● |● ❚◌ |◌ |● |◎ |×
+前腳  |■ |■ |■ ❚◌ |◌ |● |◌ |×
+後腳  |● |● |● ❚× |× |● |◎ |×
+臀部  |● |● |● ❚◌ |◌ |● |◎ |×
+
+推：冰 雷
+NG：龍
+咆哮：沒有
+全異常狀態有效
+閃光彈有效
+地洞麻穴有效
+弱點：舌頭
+可破壞部位：前腳*2
+
+■ ：4（最有效弱點）
+● ：3（強弱點）
+◎ ：2（中等弱點）
+◌ ：1（輕弱點）
+× ：0（無效）</textarea>
+    </div>
+  </div>
+
+  <!-- Shared Preview & Export -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h3 style="margin:0;">即時預覽與匯出</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-ok" onclick="exportPNG()">產生攻略圖片（PNG）</button>
+        <button class="btn-dark btn-sm" id="btnDownloadPng" style="display:none;" onclick="downloadPNG()">下載 PNG 檔案</button>
+      </div>
+    </div>
+    <div class="hint">📱 <b>iPhone / 手機使用者：</b>按「產生攻略圖片」後，下方會出現一張實體圖片，請直接<b>長按圖片 → 儲存到照片</b>。</div>
+    <img id="pngResultImg" class="png-result" alt="生成的攻略圖片">
+    <div class="stage-wrap">
+      <div id="captureStage" class="capture-stage theme-dark"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DRAFT_KEY = 'table_to_image_wb_v1';
+let currentTab = 'table';
+let parsedRows = [];
+let rowIcons = {}; // { rowIndex: dataUrl }
+let lastPngUrl = '';
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function getFontCss(val) {
+  if (val === 'mono') return 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  if (val === 'round') return '"Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "PingFang TC", "Noto Sans TC", sans-serif';
+  return '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif';
+}
+
+function syncLabels() {
+  document.getElementById('lblBodySize').textContent = document.getElementById('optBodySize').value;
+  document.getElementById('lblHeadSize').textContent = document.getElementById('optHeadSize').value;
+  document.getElementById('lblLineH').textContent = document.getElementById('optLineH').value;
+  document.getElementById('lblPad').textContent = document.getElementById('optPad').value;
+}
+
+// Tabs
+document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    document.getElementById('panel-' + currentTab).classList.add('active');
+    renderAll();
+  });
+});
+
+// CSV line parser (supports quotes)
+function splitCsvLine(line) {
+  const res = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === ',' && !inQ) {
+      res.push(cur.trim()); cur = '';
+    } else cur += ch;
+  }
+  res.push(cur.trim());
+  return res;
+}
+
+function parseTableText(raw) {
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const hasTab = lines.some(l => l.includes('\t'));
+  const hasPipe = lines.some(l => l.includes('|'));
+  const rows = [];
+  for (const line of lines) {
+    if (/^\|?[\s:-]+\|[\s|:-]*$/.test(line)) continue; // skip markdown separator
+    if (hasTab) rows.push(line.split('\t').map(s => s.trim()));
+    else if (hasPipe) {
+      let clean = line.replace(/^\|/, '').replace(/\|$/, '');
+      rows.push(clean.split('|').map(s => s.trim()));
+    } else rows.push(splitCsvLine(line));
+  }
+  return rows;
+}
+
+function parseAndRenderTable() {
+  parsedRows = parseTableText(document.getElementById('tblInput').value);
+  renderIconList();
+  renderAll();
+  saveDraft();
+}
+
+function renderIconList() {
+  const box = document.getElementById('icon-upload-area');
+  if (!document.getElementById('tblShowIcon').checked || !parsedRows.length) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const start = document.getElementById('tblHasHead').checked ? 1 : 0;
+  let html = '<div class="hint" style="margin-bottom:6px;">點選對應列上傳小圖示（自動壓縮）：</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+  for (let i = start; i < parsedRows.length; i++) {
+    const label = parsedRows[i][0] || `第 ${i+1} 列`;
+    html += `<label class="btn btn-sm" style="background:#f3f4f6;border:1px solid #d1d5db;">
+      ${rowIcons[i] ? '✅ ' : '＋ '}${escHtml(label)}
+      <input type="file" accept="image/*" style="display:none" onchange="uploadRowIcon(${i}, this.files[0])">
+    </label>`;
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+function uploadRowIcon(rowIdx, file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      rowIcons[rowIdx] = canvas.toDataURL('image/jpeg', 0.8);
+      renderIconList();
+      renderAll();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Strict Element Class Match
+function getElemClass(cellText) {
+  const t = cellText.replace(/[()（）*\s]/g, '');
+  if (t === '火') return 'elem-fire';
+  if (t === '水') return 'elem-water';
+  if (t === '雷') return 'elem-thunder';
+  if (t === '冰') return 'elem-ice';
+  if (t === '龍') return 'elem-dragon';
+  return '';
+}
+
+function getWkClass(cellText) {
+  const t = cellText.trim();
+  if (t === '■') return 'wk-4';
+  if (t === '●') return 'wk-3';
+  if (t === '◎') return 'wk-2';
+  if (t === '◌') return 'wk-1';
+  if (t === '×') return 'wk-0';
+  return '';
+}
+
+function renderAll() {
+  const stage = document.getElementById('captureStage');
+  const theme = document.getElementById('optTheme').value;
+  const borderStyle = document.getElementById('optBorder').value;
+  const fontCss = getFontCss(document.getElementById('optFont').value);
+  const width = document.getElementById('optWidth').value;
+  const bodySize = document.getElementById('optBodySize').value + 'px';
+  const headSize = document.getElementById('optHeadSize').value + 'px';
+  const lineH = document.getElementById('optLineH').value;
+  const pad = document.getElementById('optPad').value + 'px';
+  const boldBody = document.getElementById('optBoldBody').checked ? '700' : '400';
+  const wrapCls = document.getElementById('optWrap').checked ? 'wrap' : 'nowrap';
+  const align = document.getElementById('optCenter').checked ? 'center' : 'left';
+  const zebra = document.getElementById('optZebra').checked;
+
+  stage.className = `capture-stage ${theme}`;
+  stage.style.fontFamily = fontCss;
+  stage.style.width = width;
+  stage.style.maxWidth = '100%';
+  stage.style.lineHeight = lineH;
+
+  if (currentTab === 'table') {
+    const title = document.getElementById('tblTitle').value.trim();
+    const hasHead = document.getElementById('tblHasHead').checked;
+    const firstCol = document.getElementById('tblFirstCol').checked;
+    const elemOn = document.getElementById('tblElemColor').checked;
+    const showIcon = document.getElementById('tblShowIcon').checked;
+
+    if (!parsedRows.length) {
+      stage.innerHTML = '<div style="text-align:center;opacity:.6;padding:24px;">請先在上方貼上資料並按下「解析並更新表格」</div>';
+      return;
+    }
+    let html = title ? `<div class="tbl-title-head">${escHtml(title)}</div>` : '';
+    html += `<table class="render-tbl ${borderStyle} ${wrapCls}">`;
+    parsedRows.forEach((row, rIdx) => {
+      const isHead = hasHead && rIdx === 0;
+      html += '<tr>';
+      if (showIcon) {
+        if (isHead) html += `<th class="t-th" style="font-size:${headSize};padding:${pad};text-align:center;width:54px;">圖示</th>`;
+        else html += `<td class="t-td ${zebra && rIdx%2===0 ? 't-td-alt':''}" style="padding:${pad};text-align:center;">${rowIcons[rIdx] ? `<img class="icon-cell-img" src="${rowIcons[rIdx]}">` : ''}</td>`;
+      }
+      row.forEach((cell, cIdx) => {
+        if (isHead) {
+          html += `<th class="t-th" style="font-size:${headSize};padding:${pad};text-align:${align};font-weight:700;">${escHtml(cell)}</th>`;
+        } else {
+          const eCls = elemOn ? getElemClass(cell) : '';
+          const fCls = firstCol && cIdx === 0 ? 't-first-col' : '';
+          const zCls = zebra && rIdx % 2 === 0 ? 't-td-alt' : '';
+          html += `<td class="t-td ${zCls} ${fCls} ${eCls}" style="font-size:${bodySize};padding:${pad};text-align:${align};font-weight:${boldBody};">${escHtml(cell)}</td>`;
+        }
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+    stage.innerHTML = html;
+  } else if (currentTab === 'text') {
+    const title = document.getElementById('freeTitle').value.trim();
+    const txt = document.getElementById('freeText').value;
+    stage.innerHTML = (title ? `<div class="tbl-title-head">${escHtml(title)}</div>` : '') +
+      `<div style="font-size:${bodySize};font-weight:${boldBody};text-align:${align};white-space:pre-wrap;padding:${pad};">${escHtml(txt || '請在上方輸入文字…')}</div>`;
+  } else if (currentTab === 'mh_weak') {
+    const raw = document.getElementById('wkInput').value;
+    const lines = raw.split(/\r?\n/);
+    const titleLines = [], tblLines = [], noteLines = [];
+    let phase = 'title';
+    for (const l of lines) {
+      const t = l.trim();
+      if (t.includes('❚') || (phase === 'table' && t.includes('|'))) {
+        phase = 'table';
+        tblLines.push(t);
+      } else if (phase === 'table' && !t) {
+        phase = 'note';
+      } else if (phase === 'title') {
+        if (t) titleLines.push(t);
+      } else {
+        noteLines.push(l);
+      }
+    }
+    let html = '';
+    if (titleLines.length) {
+      html += `<div class="tbl-title-head">${escHtml(titleLines[0])}</div>`;
+      if (titleLines[1]) html += `<div style="text-align:center;font-size:0.85em;opacity:.75;margin:-6px 0 10px;">${escHtml(titleLines[1])}</div>`;
+    }
+    if (tblLines.length) {
+      html += `<table class="render-tbl ${borderStyle} ${wrapCls}">`;
+      tblLines.forEach((line, rIdx) => {
+        const isHead = rIdx === 0;
+        const cells = line.replace(/❚/g, '|').split('|').map(s => s.trim());
+        html += '<tr>';
+        cells.forEach((cell, cIdx) => {
+          if (isHead) {
+            html += `<th class="t-th" style="font-size:${headSize};padding:${pad};text-align:center;">${escHtml(cell)}</th>`;
+          } else {
+            const wkCls = getWkClass(cell);
+            const fCls = cIdx === 0 ? 't-first-col' : '';
+            const zCls = zebra && rIdx % 2 === 0 ? 't-td-alt' : '';
+            html += `<td class="t-td ${zCls} ${fCls} ${wkCls}" style="font-size:${bodySize};padding:${pad};text-align:center;font-weight:${boldBody};">${escHtml(cell)}</td>`;
+          }
+        });
+        html += '</tr>';
+      });
+      html += '</table>';
+    }
+    if (noteLines.length) {
+      html += `<div class="tbl-note-box" style="font-size:${bodySize};">${escHtml(noteLines.join('\n').trim())}</div>`;
+    }
+    stage.innerHTML = html;
+  }
+}
+
+async function exportPNG() {
+  if (!window.html2canvas) return alert('html2canvas 尚未載入完成，請稍後再試');
+  const stage = document.getElementById('captureStage');
+  try {
+    const scale = stage.scrollHeight > 2200 ? 1 : 1.5;
+    const canvas = await html2canvas(stage, { scale, backgroundColor: null, scrollY: -window.scrollY });
+    lastPngUrl = canvas.toDataURL('image/png');
+    const img = document.getElementById('pngResultImg');
+    img.src = lastPngUrl;
+    img.style.display = 'block';
+    document.getElementById('btnDownloadPng').style.display = 'inline-block';
+    img.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    alert('產生圖片失敗：' + e.message);
+  }
+}
+
+function downloadPNG() {
+  if (!lastPngUrl) return;
+  const a = document.createElement('a');
+  a.href = lastPngUrl;
+  a.download = `table_guide_${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+async function copyTableHtml() {
+  const tbl = document.querySelector('#captureStage table');
+  if (!tbl) return alert('目前沒有可複製的表格');
+  try {
+    await navigator.clipboard.writeText(tbl.outerHTML);
+    alert('已複製 HTML 表格！');
+  } catch {
+    prompt('請手動複製：', tbl.outerHTML);
+  }
+}
+
+function saveDraft() {
+  try {
+    const data = {
+      tblTitle: document.getElementById('tblTitle').value,
+      tblInput: document.getElementById('tblInput').value,
+      freeTitle: document.getElementById('freeTitle').value,
+      freeText: document.getElementById('freeText').value,
+      wkInput: document.getElementById('wkInput').value
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    const t = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
+    document.getElementById('saveStatus').textContent = `已於 ${t} 自動儲存`;
+  } catch {}
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.tblTitle) document.getElementById('tblTitle').value = d.tblTitle;
+    if (d.tblInput) {
+      document.getElementById('tblInput').value = d.tblInput;
+      parsedRows = parseTableText(d.tblInput);
+    }
+    if (d.freeTitle) document.getElementById('freeTitle').value = d.freeTitle;
+    if (d.freeText) document.getElementById('freeText').value = d.freeText;
+    if (d.wkInput) document.getElementById('wkInput').value = d.wkInput;
+  } catch {}
+}
+
+function clearCurrentCache() {
+  if (!confirm('確定要清除暫存並重設所有欄位嗎？')) return;
+  localStorage.removeItem(DRAFT_KEY);
+  location.reload();
+}
+
+loadDraft();
+syncLabels();
+renderAll();
+</script>
+</body>
+</html>
