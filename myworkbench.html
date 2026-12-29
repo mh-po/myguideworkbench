@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人攻略工作台（GitHub Pages 自用版）</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --ok: #059669;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+  header {
+    background: #111827;
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .header-top {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand { font-weight: 700; font-size: 17px; }
+  .save-status { font-size: 12px; color: #9ca3af; }
+  .save-status.warn { color: #fca5a5; font-weight: 700; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, .btn {
+    font-size: 14px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    background: #e5e7eb;
+    color: #111827;
+    font-weight: 600;
+    transition: .15s;
+  }
+  button:hover { filter: brightness(0.95); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-dark { background: #374151; color: #f9fafb; border-color: #4b5563; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-sm { font-size: 12px; padding: 4px 8px; }
+
+  .container { max-width: 1100px; margin: 16px auto; padding: 0 12px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-btn {
+    white-space: nowrap;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: #374151;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* Panels & Cards */
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .entry-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #e5e7eb;
+    flex-wrap: wrap;
+  }
+  .entry-title { font-weight: 700; font-size: 15px; color: #111827; }
+  .entry-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  label.field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+  input[type="text"], input[type="url"], select, textarea {
+    width: 100%;
+    font-size: 16px; /* 防止 iPhone Safari 點擊自動放大 */
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+
+  /* Multi-image uploader */
+  .img-box {
+    border: 1px dashed #9ca3af;
+    border-radius: 8px;
+    padding: 10px;
+    background: #f9fafb;
+  }
+  .img-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .img-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .img-item {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .img-item img {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #e5e7eb;
+  }
+  .img-item input { font-size: 13px; padding: 4px 6px; }
+
+  /* Custom fields drawer */
+  details.config-drawer {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  details.config-drawer summary { font-weight: 700; cursor: pointer; font-size: 14px; }
+  .cf-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-top: 8px;
+    padding: 6px;
+    background: #f9fafb;
+    border-radius: 6px;
+  }
+  .cf-row input { flex: 1; min-width: 140px; }
+  .cf-row select { width: auto; min-width: 100px; }
+
+  /* Output Section */
+  .output-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 18px;
+  }
+  .out-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .out-tab { background: #f3f4f6; border: 1px solid var(--border); }
+  .out-tab.active { background: #111827; color: #fff; border-color: #111827; }
+  .out-pane { display: none; }
+  .out-pane.active { display: block; }
+  .code-out {
+    width: 100%;
+    min-height: 220px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    background: #111827;
+    color: #f3f4f6;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+  }
+  .preview-box {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    background: #fff;
+    margin-top: 10px;
+    overflow-x: auto;
+  }
+  .char-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: #e5e7eb;
+    color: #111827;
+  }
+  .char-badge.over { background: #fee2e2; color: #b91c1c; }
+
+  /* PNG Capture Canvas Area */
+  #png-stage {
+    background: #18181b;
+    color: #f4f4f5;
+    padding: 18px;
+    border-radius: 12px;
+    max-width: 820px;
+    margin: 10px auto 0;
+  }
+  .png-card {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .png-card:last-child { margin-bottom: 0; }
+  .png-card h3 { margin: 0 0 8px; font-size: 18px; color: #fbbf24; }
+  .png-meta { font-size: 13px; color: #d4d4d8; margin-bottom: 4px; }
+  .png-meta b { color: #f4f4f5; }
+  .png-imgs { display: grid; gap: 8px; margin-top: 10px; }
+  .png-imgs.multi { grid-template-columns: repeat(2, 1fr); }
+  .png-imgs img { width: 100%; border-radius: 6px; display: block; }
+  .png-cap { font-size: 12px; color: #a1a1aa; text-align: center; margin-top: 2px; }
+  #png-result-img { max-width: 100%; border: 2px solid var(--ok); border-radius: 8px; margin-top: 10px; display: none; }
+
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="brand">🛠️ 個人攻略工作台 v1.0</div>
+      <div id="saveStatus" class="save-status">已就緒（資料自動暫存於瀏覽器）</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-dark btn-sm" onclick="exportJSON()">匯出 JSON</button>
+      <label class="btn btn-dark btn-sm" style="display:inline-block;">
+        匯入 JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+      </label>
+      <button class="btn-danger btn-sm" onclick="resetCurrentTab()">清空本頁</button>
+      <button class="btn-danger btn-sm" onclick="hardResetAll()">清快取／重設</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs" id="mainTabs">
+    <button class="tab-btn active" data-tab="mh_event">MH 活動任務</button>
+    <button class="tab-btn" data-tab="mh_skill">MH 技能頁</button>
+    <button class="tab-btn" data-tab="enshrouded">霧鎖王國資源</button>
+    <button class="tab-btn" data-tab="custom">自由範本</button>
+    <button class="tab-btn" data-tab="yt_embed">YouTube 嵌入器</button>
+  </div>
+
+  <!-- Tab 1~4 Dynamic Form Area -->
+  <div id="panel-editor" class="panel active">
+    <div id="custom-fields-area"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <button class="btn-primary" onclick="addEntry()">＋ 新增一筆條目</button>
+      <label id="yt-auto-wrap" style="font-size:13px; display:none; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="ytAutoEmbed" checked onchange="renderOutputs()">
+        Blogger HTML 自動將 YouTube 連結轉成響應式播放器
+      </label>
+    </div>
+    <div id="entries-container"></div>
+
+    <!-- Outputs -->
+    <div class="output-section">
+      <div class="out-tabs">
+        <button class="btn out-tab active" data-out="blogger">Blogger HTML</button>
+        <button class="btn out-tab" data-out="discord">Discord 文字</button>
+        <button class="btn out-tab" data-out="png">PNG 攻略圖片</button>
+      </div>
+
+      <div id="out-blogger" class="out-pane active">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <button class="btn-primary btn-sm" onclick="copyText('bloggerCode')">一鍵複製 Blogger HTML</button>
+        </div>
+        <textarea id="bloggerCode" class="code-out" readonly></textarea>
+        <div class="hint">已採用 Inline CSS，可直接貼進 Blogger「HTML 檢視」。</div>
+        <div class="preview-box" id="bloggerPreview"></div>
+      </div>
+
+      <div id="out-discord" class="out-pane">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+          <button class="btn-primary btn-sm" onclick="copyText('discordCode')">複製全部 Discord 文字</button>
+          <span id="discordCharCount" class="char-badge">0 / 2000 字</span>
+        </div>
+        <textarea id="discordCode" class="code-out" readonly></textarea>
+        <div class="hint">超過 2000 字時，建議使用各條目右上角的「複製此項」分批貼到頻道。內文若有 ``` 會自動轉為 ''' 避免破版。</div>
+      </div>
+
+      <div id="out-png" class="out-pane">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+          <button class="btn-ok" onclick="generatePNG()">產生攻略圖片（PNG）</button>
+          <button class="btn-dark btn-sm" id="downloadPngBtn" style="display:none;" onclick="downloadGeneratedPNG()">下載 PNG 檔案</button>
+        </div>
+        <div class="hint">📱 <b>iPhone / 手機使用者：</b>按下產生後，下方會出現一張實體圖片，請直接<b>長按圖片 → 儲存到照片</b>。外部網址圖片若因跨域無法顯示，請改用本機上傳。</div>
+        <img id="png-result-img" alt="生成的攻略圖片">
+        <div id="png-stage"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Standalone YouTube Embed Generator -->
+  <div id="panel-yt_embed" class="panel">
+    <div class="entry-card">
+      <h3 style="margin:0 0 10px;">Blogger 響應式 YouTube 嵌入 HTML 生成器</h3>
+      <div class="grid">
+        <div class="full">
+          <label class="field-label">YouTube 網址（支援 watch / youtu.be / shorts / &t= 時間戳記）</label>
+          <input type="url" id="ytInputUrl" placeholder="https://www.youtube.com/watch?v=..." oninput="updateYtEmbed()">
+        </div>
+        <div>
+          <label class="field-label">影片比例</label>
+          <select id="ytAspect" onchange="updateYtEmbed()">
+            <option value="16:9">橫向 16:9（一般攻略影片）</option>
+            <option value="9:16">直向 9:16（YouTube Shorts）</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">影片說明文字（選填，留空不顯示）</label>
+          <input type="text" id="ytCaption" placeholder="例如：遊牧高地礦點路線示範" oninput="updateYtEmbed()">
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn-primary btn-sm" onclick="copyText('ytCodeOut')">一鍵複製 HTML</button>
+      </div>
+      <textarea id="ytCodeOut" class="code-out" style="margin-top:8px; min-height:140px;" readonly></textarea>
+      <div class="preview-box" id="ytPreviewBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'guide_workbench_v1';
+let currentTab = 'mh_event';
+let lastPngDataUrl = '';
+
+const DEFAULT_DATA = {
+  mh_event: [],
+  mh_skill: [],
+  enshrouded: [],
+  custom: [],
+  customFields: [
+    { id: 'f_title', label: '標題', type: 'text' },
+    { id: 'f_desc', label: '說明 / 內容', type: 'textarea' },
+    { id: 'f_url', label: '相關連結', type: 'url' },
+    { id: 'f_img', label: '圖片', type: 'images' }
+  ]
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_DATA);
+    const parsed = JSON.parse(raw);
+    return Object.assign(structuredClone(DEFAULT_DATA), parsed);
+  } catch (e) {
+    return structuredClone(DEFAULT_DATA);
+  }
+}
+
+function saveState() {
+  const el = document.getElementById('saveStatus');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const t = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
+    el.textContent = `已於 ${t} 自動儲存`;
+    el.classList.remove('warn');
+  } catch (e) {
+    el.textContent = '⚠️ 瀏覽器空間已滿，建議先匯出 JSON 備份或刪除部分圖片！';
+    el.classList.add('warn');
+  }
+}
+
+// Escape Helpers
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function cleanDC(s) {
+  return String(s || '').replace(/```/g, "'''").trim();
+}
+function parseYtInfo(url) {
+  if (!url) return null;
+  const s = url.trim();
+  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (!m) return null;
+  const id = m[1];
+  const isShort = /\/shorts\//.test(s);
+  let start = 0;
+  const tm = s.match(/[?&](?:t|start)=(\d+)/);
+  if (tm) start = parseInt(tm[1], 10);
+  return { id, isShort, start };
+}
+function buildYtEmbedHtml(info, aspect, caption) {
+  const ratio = aspect === '9:16' ? '9 / 16' : '16 / 9';
+  const maxW = aspect === '9:16' ? '360px' : '720px';
+  const src = `https://www.youtube.com/embed/${info.id}${info.start ? '?start=' + info.start : ''}`;
+  let html = `<div style="position:relative;width:100%;max-width:${maxW};margin:14px auto;aspect-ratio:${ratio};background:#000;border-radius:8px;overflow:hidden;"><iframe src="${src}" title="YouTube video player" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share" allowfullscreen loading="lazy"></iframe></div>`;
+  if (caption && caption.trim()) {
+    html += `<p style="text-align:center;font-size:13px;color:#666;margin:-6px 0 14px;">${escHtml(caption.trim())}</p>`;
+  }
+  return html;
+}
+
+// Tab switching
+document.querySelectorAll('#mainTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+    if (currentTab === 'yt_embed') {
+      document.getElementById('panel-editor').classList.remove('active');
+      document.getElementById('panel-yt_embed').classList.add('active');
+    } else {
+      document.getElementById('panel-yt_embed').classList.remove('active');
+      document.getElementById('panel-editor').classList.add('active');
+      document.getElementById('yt-auto-wrap').style.display = currentTab === 'enshrouded' ? 'flex' : 'none';
+      renderEditor();
+      renderOutputs();
+    }
+  });
+});
+
+document.querySelectorAll('.out-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.out-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.out-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('out-' + btn.dataset.out).classList.add('active');
+  });
+});
+
+// Entry factory
+function addEntry() {
+  if (currentTab === 'mh_event') {
+    state.mh_event.push({ name:'', category:'活動任務', difficulty:'', target:'', date:'', req:'', reward:'', craft:'', urls:'', images:[] });
+  } else if (currentTab === 'mh_skill') {
+    state.mh_skill.push({ name:'', nameAlt:'', category:'套裝技能', jewel:'', jewelAlt:'', summary:'', levels:Array(10).fill(''), note:'', urls:'', showAllLv:false });
+  } else if (currentTab === 'enshrouded') {
+    state.enshrouded.push({ name:'', region:'', tool:'鎬', desc:'', urls:'', images:[] });
+  } else if (currentTab === 'custom') {
+    const obj = {};
+    state.customFields.forEach(f => obj[f.id] = f.type === 'images' ? [] : '');
+    state.custom.push(obj);
+  }
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function deleteEntry(idx) {
+  if (!confirm('確定要刪除這筆條目嗎？')) return;
+  state[currentTab].splice(idx, 1);
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function moveEntry(idx, dir) {
+  const arr = state[currentTab];
+  const n = idx + dir;
+  if (n < 0 || n >= arr.length) return;
+  [arr[idx], arr[n]] = [arr[n], arr[idx]];
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function updateField(idx, key, val) {
+  state[currentTab][idx][key] = val;
+  saveState();
+  renderOutputs();
+}
+
+function updateLevel(idx, lvIdx, val) {
+  state.mh_skill[idx].levels[lvIdx] = val;
+  saveState();
+  renderOutputs();
+}
+
+function toggleAllLv(idx) {
+  state.mh_skill[idx].showAllLv = !state.mh_skill[idx].showAllLv;
+  renderEditor();
+}
+
+// Image compression & multi-image management
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = e => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const maxW = 720;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleImageUpload(idx, key, files) {
+  const target = state[currentTab][idx][key];
+  for (const file of files) {
+    try {
+      const dataUrl = await compressImage(file);
+      target.push({ src: dataUrl, caption: '', isLocal: true });
+    } catch (e) {
+      alert('圖片處理失敗：' + file.name);
+    }
+  }
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function addImageByUrl(idx, key) {
+  const url = prompt('請貼上圖片網址（https://...）：');
+  if (!url || !url.trim()) return;
+  state[currentTab][idx][key].push({ src: url.trim(), caption: '', isLocal: false });
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function updateImageCaption(idx, key, imgIdx, val) {
+  state[currentTab][idx][key][imgIdx].caption = val;
+  saveState();
+  renderOutputs();
+}
+
+function removeImage(idx, key, imgIdx) {
+  state[currentTab][idx][key].splice(imgIdx, 1);
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function moveImage(idx, key, imgIdx, dir) {
+  const arr = state[currentTab][idx][key];
+  const n = imgIdx + dir;
+  if (n < 0 || n >= arr.length) return;
+  [arr[imgIdx], arr[n]] = [arr[n], arr[imgIdx]];
+  saveState();
+  renderEditor();
+  renderOutputs();
+}
+
+function renderImagesBox(idx, key, list) {
+  const items = (list || []).map((im, i) => `
+    <div class="img-item">
+      <img src="${escHtml(im.src)}" alt="">
+      <input type="text" placeholder="圖片說明（選填）" value="${escHtml(im.caption)}" oninput="updateImageCaption(${idx},'${key}',${i},this.value)">
+      <div style="display:flex;gap:4px;justify-content:space-between;">
+        <div>
+          <button class="btn-sm" onclick="moveImage(${idx},'${key}',${i},-1)">←</button>
+          <button class="btn-sm" onclick="moveImage(${idx},'${key}',${i},1)">→</button>
+        </div>
+        <button class="btn-danger btn-sm" onclick="removeImage(${idx},'${key}',${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+  return `
+    <div class="img-box full">
+      <div class="img-controls">
+        <label class="btn btn-primary btn-sm" style="display:inline-block;">
+          ＋ 上傳圖片（可多選）
+          <input type="file" multiple accept="image/*" style="display:none" onchange="handleImageUpload(${idx},'${key}',this.files)">
+        </label>
+        <button class="btn-sm" onclick="addImageByUrl(${idx},'${key}')">＋ 貼上圖片網址</button>
+      </div>
+      <div class="img-list">${items}</div>
+    </div>
+  `;
+}
+
+// Custom Fields Editor
+function renderCustomFieldsArea() {
+  const area = document.getElementById('custom-fields-area');
+  if (currentTab !== 'custom') { area.innerHTML = ''; return; }
+  const rows = state.customFields.map((f, i) => `
+    <div class="cf-row">
+      <input type="text" value="${escHtml(f.label)}" oninput="state.customFields[${i}].label=this.value;saveState();renderEditor();renderOutputs();">
+      <select onchange="changeCustomFieldType(${i},this.value)">
+        <option value="text" ${f.type==='text'?'selected':''}>單行文字</option>
+        <option value="textarea" ${f.type==='textarea'?'selected':''}>多行文字</option>
+        <option value="url" ${f.type==='url'?'selected':''}>網址連結</option>
+        <option value="images" ${f.type==='images'?'selected':''}>多張圖片</option>
+      </select>
+      <button class="btn-sm" onclick="moveCustomField(${i},-1)">↑</button>
+      <button class="btn-sm" onclick="moveCustomField(${i},1)">↓</button>
+      <button class="btn-danger btn-sm" onclick="deleteCustomField(${i})">刪除</button>
+    </div>
+  `).join('');
+  area.innerHTML = `
+    <details class="config-drawer">
+      <summary>⚙️ 自訂欄位設定（點擊展開新增／刪除／排序）</summary>
+      ${rows}
+      <button class="btn-primary btn-sm" style="margin-top:8px;" onclick="addCustomField()">＋ 新增欄位</button>
+    </details>
+  `;
+}
+function addCustomField() {
+  const id = 'f_' + Date.now();
+  state.customFields.push({ id, label: '新欄位', type: 'text' });
+  state.custom.forEach(item => item[id] = '');
+  saveState(); renderEditor(); renderOutputs();
+}
+function changeCustomFieldType(i, type) {
+  const f = state.customFields[i];
+  f.type = type;
+  state.custom.forEach(item => {
+    if (type === 'images' && !Array.isArray(item[f.id])) item[f.id] = [];
+    if (type !== 'images' && Array.isArray(item[f.id])) item[f.id] = '';
+  });
+  saveState(); renderEditor(); renderOutputs();
+}
+function moveCustomField(i, dir) {
+  const n = i + dir;
+  if (n < 0 || n >= state.customFields.length) return;
+  [state.customFields[i], state.customFields[n]] = [state.customFields[n], state.customFields[i]];
+  saveState(); renderEditor(); renderOutputs();
+}
+function deleteCustomField(i) {
+  const f = state.customFields[i];
+  if (!confirm(`確定刪除「${f.label}」欄位嗎？已填入的資料也會移除。`)) return;
+  state.customFields.splice(i, 1);
+  state.custom.forEach(item => delete item[f.id]);
+  saveState(); renderEditor(); renderOutputs();
+}
+
+// Render Editor Entries
+function renderEditor() {
+  renderCustomFieldsArea();
+  const box = document.getElementById('entries-container');
+  const arr = state[currentTab] || [];
+  if (!arr.length) {
+    box.innerHTML = `<div class="entry-card" style="text-align:center;color:#6b7280;">目前沒有資料，請點擊上方「＋ 新增一筆條目」。</div>`;
+    return;
+  }
+  box.innerHTML = arr.map((it, idx) => {
+    const title = it.name || it[state.customFields[0]?.id] || `條目 #${idx + 1}`;
+    let body = '';
+    if (currentTab === 'mh_event') {
+      body = `<div class="grid">
+        <div><label class="field-label">活動名稱</label><input type="text" value="${escHtml(it.name)}" oninput="updateField(${idx},'name',this.value)"></div>
+        <div><label class="field-label">關卡分類</label><select onchange="updateField(${idx},'category',this.value)">
+          ${['活動任務','自由任務','限時挑戰任務','斗技大會','其他'].map(o=>`<option ${it.category===o?'selected':''}>${o}</option>`).join('')}
+        </select></div>
+        <div><label class="field-label">關卡難度</label><input type="text" placeholder="例如：★6 / ★7 / HR 50+" value="${escHtml(it.difficulty)}" oninput="updateField(${idx},'difficulty',this.value)"></div>
+        <div><label class="field-label">狩獵目標</label><input type="text" value="${escHtml(it.target)}" oninput="updateField(${idx},'target',this.value)"></div>
+        <div><label class="field-label">舉辦日期</label><input type="text" value="${escHtml(it.date)}" oninput="updateField(${idx},'date',this.value)"></div>
+        <div><label class="field-label">參加條件</label><input type="text" value="${escHtml(it.req)}" oninput="updateField(${idx},'req',this.value)"></div>
+        <div class="full"><label class="field-label">報酬</label><textarea oninput="updateField(${idx},'reward',this.value)">${escHtml(it.reward)}</textarea></div>
+        <div class="full"><label class="field-label">製作裝備／武器</label><textarea oninput="updateField(${idx},'craft',this.value)">${escHtml(it.craft)}</textarea></div>
+        <div class="full"><label class="field-label">相關攻略／參考連結（一行一條）</label><textarea oninput="updateField(${idx},'urls',this.value)">${escHtml(it.urls)}</textarea></div>
+        ${renderImagesBox(idx, 'images', it.images)}
+      </div>`;
+    } else if (currentTab === 'mh_skill') {
+      const isSet = it.category === '套裝技能';
+      const maxLv = it.showAllLv ? 10 : 3;
+      const romans = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+      let lvs = '';
+      for (let i = 0; i < maxLv; i++) {
+        const lbl = isSet ? `Lv${i+1} (${romans[i]})` : `Lv${i+1}`;
+        lvs += `<div><label class="field-label">${lbl}</label><input type="text" value="${escHtml(it.levels[i])}" oninput="updateLevel(${idx},${i},this.value)"></div>`;
+      }
+      body = `<div class="grid">
+        <div><label class="field-label">技能名稱（中）</label><input type="text" value="${escHtml(it.name)}" oninput="updateField(${idx},'name',this.value)"></div>
+        <div><label class="field-label">技能名（日／EN）</label><input type="text" value="${escHtml(it.nameAlt)}" oninput="updateField(${idx},'nameAlt',this.value)"></div>
+        <div><label class="field-label">技能分類</label><select onchange="updateField(${idx},'category',this.value);renderEditor();">
+          ${['套裝技能','武器技能','防具技能','系列技能','其他'].map(o=>`<option ${it.category===o?'selected':''}>${o}</option>`).join('')}
+        </select></div>
+        <div><label class="field-label">飾品珠名（中）</label><input type="text" value="${escHtml(it.jewel)}" oninput="updateField(${idx},'jewel',this.value)"></div>
+        <div class="full"><label class="field-label">珠名（日／EN）</label><input type="text" value="${escHtml(it.jewelAlt)}" oninput="updateField(${idx},'jewelAlt',this.value)"></div>
+        <div class="full"><label class="field-label">概述</label><textarea oninput="updateField(${idx},'summary',this.value)">${escHtml(it.summary)}</textarea></div>
+        ${lvs}
+        <div class="full"><button class="btn-sm" onclick="toggleAllLv(${idx})">${it.showAllLv ? '收合 Lv4～Lv10' : '＋ 展開 Lv4～Lv10'}</button></div>
+        <div class="full"><label class="field-label">補充說明（例如：冷卻CD、非官方來源）</label><textarea oninput="updateField(${idx},'note',this.value)">${escHtml(it.note)}</textarea></div>
+        <div class="full"><label class="field-label">相關攻略 URL（一行一條）</label><textarea oninput="updateField(${idx},'urls',this.value)">${escHtml(it.urls)}</textarea></div>
+      </div>`;
+    } else if (currentTab === 'enshrouded') {
+      body = `<div class="grid">
+        <div><label class="field-label">名稱（中／英）</label><input type="text" value="${escHtml(it.name)}" oninput="updateField(${idx},'name',this.value)"></div>
+        <div><label class="field-label">時期／區域</label><input type="text" value="${escHtml(it.region)}" oninput="updateField(${idx},'region',this.value)"></div>
+        <div class="full"><label class="field-label">需要工具</label><select onchange="updateField(${idx},'tool',this.value)">
+          ${['鎬','斧','徒手','其他'].map(o=>`<option ${it.tool===o?'selected':''}>${o}</option>`).join('')}
+        </select></div>
+        <div class="full"><label class="field-label">用途／備註</label><textarea oninput="updateField(${idx},'desc',this.value)">${escHtml(it.desc)}</textarea></div>
+        <div class="full"><label class="field-label">參考影片／連結（一行一條，YouTube 網址可自動轉播放器）</label><textarea oninput="updateField(${idx},'urls',this.value)">${escHtml(it.urls)}</textarea></div>
+        ${renderImagesBox(idx, 'images', it.images)}
+      </div>`;
+    } else if (currentTab === 'custom') {
+      body = `<div class="grid">` + state.customFields.map(f => {
+        const val = it[f.id];
+        if (f.type === 'images') return renderImagesBox(idx, f.id, Array.isArray(val) ? val : []);
+        if (f.type === 'textarea') return `<div class="full"><label class="field-label">${escHtml(f.label)}</label><textarea oninput="updateField(${idx},'${f.id}',this.value)">${escHtml(val)}</textarea></div>`;
+        return `<div><label class="field-label">${escHtml(f.label)}</label><input type="${f.type==='url'?'url':'text'}" value="${escHtml(val)}" oninput="updateField(${idx},'${f.id}',this.value)"></div>`;
+      }).join('') + `</div>`;
+    }
+    return `
+      <div class="entry-card">
+        <div class="entry-head">
+          <div class="entry-title">#${idx+1} ${escHtml(title)}</div>
+          <div class="entry-actions">
+            <button class="btn-sm" onclick="copySingleDiscord(${idx})">複製此項 DC</button>
+            <button class="btn-sm" onclick="moveEntry(${idx},-1)">↑</button>
+            <button class="btn-sm" onclick="moveEntry(${idx},1)">↓</button>
+            <button class="btn-danger btn-sm" onclick="deleteEntry(${idx})">刪除</button>
+          </div>
+        </div>
+        ${body}
+      </div>
+    `;
+  }).join('');
+}
+
+// Output Generators
+function buildItemDiscord(it, idx) {
+  const lines = [];
+  if (currentTab === 'mh_event') {
+    lines.push(`**【${cleanDC(it.name) || '未命名活動'}】**`);
+    if (it.category) lines.push(`**關卡分類：** ${cleanDC(it.category)}`);
+    if (it.difficulty) lines.push(`**關卡難度：** ${cleanDC(it.difficulty)}`);
+    if (it.target) lines.push(`**狩獵目標：** ${cleanDC(it.target)}`);
+    if (it.date) lines.push(`**舉辦日期：** ${cleanDC(it.date)}`);
+    if (it.req) lines.push(`**參加條件：** ${cleanDC(it.req)}`);
+    if (it.reward) lines.push(`**報酬：** ${cleanDC(it.reward)}`);
+    if (it.craft) lines.push(`**製作裝備／武器：** ${cleanDC(it.craft)}`);
+    if (it.urls) lines.push(it.urls.split('\n').map(s=>s.trim()).filter(Boolean).join('\n'));
+    const webImgs = (it.images||[]).filter(im => !im.isLocal && im.src);
+    if (webImgs.length) lines.push(webImgs.map(im=>im.src).join('\n'));
+  } else if (currentTab === 'mh_skill') {
+    const isSet = it.category === '套裝技能';
+    const romans = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+    let head = `**【${cleanDC(it.name) || '未命名技能'}】**`;
+    if (it.nameAlt) head += `（${cleanDC(it.nameAlt)}）`;
+    if (it.category) head += `｜${cleanDC(it.category)}`;
+    if (it.jewel) head += `｜${cleanDC(it.jewel)}${it.jewelAlt ? '（'+cleanDC(it.jewelAlt)+'）' : ''}`;
+    lines.push(`${idx+1}. ${head}`);
+    const inner = [];
+    if (it.summary) inner.push(cleanDC(it.summary));
+    (it.levels||[]).forEach((lv, i) => {
+      if (lv && lv.trim()) inner.push(`${isSet ? romans[i] : 'Lv'+(i+1)}: ${cleanDC(lv)}`);
+    });
+    if (it.note) { if (inner.length) inner.push(''); inner.push(cleanDC(it.note)); }
+    if (inner.length) lines.push('```\n' + inner.join('\n') + '\n```');
+    if (it.urls) {
+      const u = it.urls.split('\n').map(s=>s.trim()).filter(Boolean);
+      if (u.length) lines.push('Ref:\n' + u.join('\n'));
+    }
+  } else if (currentTab === 'enshrouded') {
+    lines.push(`**【${cleanDC(it.name) || '未命名資源'}】**`);
+    if (it.region) lines.push(`**時期／區域：** ${cleanDC(it.region)}`);
+    if (it.tool) lines.push(`**需要工具：** ${cleanDC(it.tool)}`);
+    if (it.desc) lines.push(`**用途／備註：** ${cleanDC(it.desc)}`);
+    if (it.urls) lines.push(it.urls.split('\n').map(s=>s.trim()).filter(Boolean).join('\n'));
+    const webImgs = (it.images||[]).filter(im => !im.isLocal && im.src);
+    if (webImgs.length) lines.push(webImgs.map(im=>im.src).join('\n'));
+  } else if (currentTab === 'custom') {
+    state.customFields.forEach((f, fi) => {
+      const v = it[f.id];
+      if (f.type === 'images') {
+        const webImgs = (v||[]).filter(im => !im.isLocal && im.src);
+        if (webImgs.length) lines.push(webImgs.map(im=>im.src).join('\n'));
+      } else if (v && String(v).trim()) {
+        lines.push(fi === 0 ? `**【${cleanDC(v)}】**` : `**${cleanDC(f.label)}：** ${cleanDC(v)}`);
+      }
+    });
+  }
+  return lines.join('\n');
+}
+
+function buildBloggerHtml() {
+  const arr = state[currentTab] || [];
+  if (!arr.length) return '';
+  const autoYt = currentTab === 'enshrouded' && document.getElementById('ytAutoEmbed').checked;
+  return arr.map(it => {
+    const rows = [];
+    let title = '';
+    let imgs = [];
+    let urls = [];
+    if (currentTab === 'mh_event') {
+      title = it.name;
+      if (it.category) rows.push(['關卡分類', it.category]);
+      if (it.difficulty) rows.push(['關卡難度', it.difficulty]);
+      if (it.target) rows.push(['狩獵目標', it.target]);
+      if (it.date) rows.push(['舉辦日期', it.date]);
+      if (it.req) rows.push(['參加條件', it.req]);
+      if (it.reward) rows.push(['報酬', it.reward]);
+      if (it.craft) rows.push(['製作裝備／武器', it.craft]);
+      urls = (it.urls||'').split('\n').map(s=>s.trim()).filter(Boolean);
+      imgs = it.images || [];
+    } else if (currentTab === 'mh_skill') {
+      title = it.name + (it.nameAlt ? `（${it.nameAlt}）` : '');
+      if (it.category) rows.push(['分類', it.category]);
+      if (it.jewel) rows.push(['飾品珠', it.jewel + (it.jewelAlt ? `（${it.jewelAlt}）` : '')]);
+      if (it.summary) rows.push(['概述', it.summary]);
+      const isSet = it.category === '套裝技能';
+      const romans = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+      (it.levels||[]).forEach((lv,i)=>{ if (lv && lv.trim()) rows.push([isSet?romans[i]:'Lv'+(i+1), lv]); });
+      if (it.note) rows.push(['補充說明', it.note]);
+      urls = (it.urls||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    } else if (currentTab === 'enshrouded') {
+      title = it.name;
+      if (it.region) rows.push(['時期／區域', it.region]);
+      if (it.tool) rows.push(['需要工具', it.tool]);
+      if (it.desc) rows.push(['用途／備註', it.desc]);
+      urls = (it.urls||'').split('\n').map(s=>s.trim()).filter(Boolean);
+      imgs = it.images || [];
+    } else if (currentTab === 'custom') {
+      state.customFields.forEach((f, fi) => {
+        const v = it[f.id];
+        if (f.type === 'images') imgs = imgs.concat(v || []);
+        else if (f.type === 'url' && v) urls.push(v.trim());
+        else if (v && String(v).trim()) { if (fi === 0 && !title) title = v; else rows.push([f.label, v]); }
+      });
+    }
+    let html = `<div style="border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin:14px 0;background:#ffffff;max-width:100%;box-sizing:border-box;">`;
+    if (title) html += `<h3 style="margin:0 0 10px;font-size:18px;color:#111827;border-bottom:2px solid #2563eb;padding-bottom:6px;">${escHtml(title)}</h3>`;
+    rows.forEach(([k,v]) => {
+      html += `<div style="margin:6px 0;font-size:15px;line-height:1.6;"><strong style="color:#374151;">${escHtml(k)}：</strong>${escHtml(v).replace(/\n/g,'<br>')}</div>`;
+    });
+    urls.forEach(u => {
+      const yt = autoYt ? parseYtInfo(u) : null;
+      if (yt) html += buildYtEmbedHtml(yt, yt.isShort ? '9:16' : '16:9', '');
+      else html += `<div style="margin:6px 0;font-size:14px;"><a href="${escHtml(u)}" target="_blank" rel="noopener" style="color:#2563eb;word-break:break-all;">${escHtml(u)}</a></div>`;
+    });
+    if (imgs.length) {
+      const cols = imgs.length > 1 ? 'repeat(auto-fit,minmax(200px,1fr))' : '1fr';
+      html += `<div style="display:grid;grid-template-columns:${cols};gap:8px;margin-top:10px;">` +
+        imgs.map(im => `<div><img src="${escHtml(im.src)}" alt="${escHtml(im.caption||title)}" style="width:100%;height:auto;border-radius:6px;display:block;">${im.caption?`<div style="font-size:12px;color:#6b7280;text-align:center;margin-top:3px;">${escHtml(im.caption)}</div>`:''}</div>`).join('') +
+        `</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }).join('\n');
+}
+
+function buildPngStage() {
+  const arr = state[currentTab] || [];
+  const stage = document.getElementById('png-stage');
+  if (!arr.length) { stage.innerHTML = '<div style="color:#a1a1aa;text-align:center;">尚無資料可轉成圖片</div>'; return; }
+  stage.innerHTML = arr.map(it => {
+    const meta = [];
+    let title = '', imgs = [];
+    if (currentTab === 'mh_event') {
+      title = it.name;
+      [['關卡分類',it.category],['關卡難度',it.difficulty],['狩獵目標',it.target],['舉辦日期',it.date],['參加條件',it.req],['報酬',it.reward],['製作裝備／武器',it.craft]].forEach(([k,v])=>{ if(v) meta.push([k,v]); });
+      imgs = it.images || [];
+    } else if (currentTab === 'mh_skill') {
+      title = it.name + (it.nameAlt ? `（${it.nameAlt}）` : '');
+      if (it.category) meta.push(['分類', it.category]);
+      if (it.jewel) meta.push(['飾品珠', it.jewel + (it.jewelAlt?`（${it.jewelAlt}）`:'')]);
+      if (it.summary) meta.push(['概述', it.summary]);
+      const isSet = it.category === '套裝技能';
+      const romans = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+      (it.levels||[]).forEach((lv,i)=>{ if (lv && lv.trim()) meta.push([isSet?romans[i]:'Lv'+(i+1), lv]); });
+      if (it.note) meta.push(['補充', it.note]);
+    } else if (currentTab === 'enshrouded') {
+      title = it.name;
+      [['時期／區域',it.region],['需要工具',it.tool],['用途／備註',it.desc]].forEach(([k,v])=>{ if(v) meta.push([k,v]); });
+      imgs = it.images || [];
+    } else if (currentTab === 'custom') {
+      state.customFields.forEach((f, fi) => {
+        const v = it[f.id];
+        if (f.type === 'images') imgs = imgs.concat(v || []);
+        else if (v && String(v).trim()) { if (fi === 0 && !title) title = v; else meta.push([f.label, v]); }
+      });
+    }
+    return `<div class="png-card">
+      ${title?`<h3>${escHtml(title)}</h3>`:''}
+      ${meta.map(([k,v])=>`<div class="png-meta"><b>${escHtml(k)}：</b>${escHtml(v).replace(/\n/g,'<br>')}</div>`).join('')}
+      ${imgs.length?`<div class="png-imgs ${imgs.length>1?'multi':''}">${imgs.map(im=>`<div><img src="${escHtml(im.src)}" crossorigin="anonymous">${im.caption?`<div class="png-cap">${escHtml(im.caption)}</div>`:''}</div>`).join('')}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderOutputs() {
+  if (currentTab === 'yt_embed') return;
+  const bHtml = buildBloggerHtml();
+  document.getElementById('bloggerCode').value = bHtml;
+  document.getElementById('bloggerPreview').innerHTML = bHtml || '<span style="color:#9ca3af;">尚無預覽內容</span>';
+
+  const dc = (state[currentTab] || []).map((it, i) => buildItemDiscord(it, i)).join('\n\n');
+  document.getElementById('discordCode').value = dc;
+  const badge = document.getElementById('discordCharCount');
+  badge.textContent = `${dc.length} / 2000 字`;
+  badge.classList.toggle('over', dc.length > 2000);
+
+  buildPngStage();
+}
+
+// Actions
+async function copyText(id) {
+  const val = document.getElementById(id).value;
+  if (!val) return alert('目前沒有可複製的內容');
+  try { await navigator.clipboard.writeText(val); alert('已複製！'); }
+  catch { document.getElementById(id).select(); document.execCommand('copy'); alert('已複製！'); }
+}
+
+async function copySingleDiscord(idx) {
+  const txt = buildItemDiscord(state[currentTab][idx], idx);
+  try { await navigator.clipboard.writeText(txt); alert('已複製此項 Discord 文字！'); }
+  catch { prompt('請手動複製：', txt); }
+}
+
+async function generatePNG() {
+  const stage = document.getElementById('png-stage');
+  if (!window.html2canvas) return alert('html2canvas 尚未載入完成，請稍後再試');
+  try {
+    const scale = stage.scrollHeight > 2200 ? 1 : 1.5;
+    const canvas = await html2canvas(stage, { useCORS: true, allowTaint: false, backgroundColor: '#18181b', scale, scrollY: -window.scrollY });
+    lastPngDataUrl = canvas.toDataURL('image/png');
+    const img = document.getElementById('png-result-img');
+    img.src = lastPngDataUrl;
+    img.style.display = 'block';
+    document.getElementById('downloadPngBtn').style.display = 'inline-block';
+    img.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    alert('產生圖片失敗，若內含外部圖片網址請改用本機上傳後再試一次。');
+  }
+}
+
+function downloadGeneratedPNG() {
+  if (!lastPngDataUrl) return;
+  const a = document.createElement('a');
+  a.href = lastPngDataUrl;
+  a.download = `guide_${currentTab}_${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function exportJSON() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `guide_workbench_backup_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      state = Object.assign(structuredClone(DEFAULT_DATA), parsed);
+      saveState(); renderEditor(); renderOutputs();
+      alert('JSON 匯入成功！');
+    } catch { alert('JSON 格式錯誤，無法匯入。'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetCurrentTab() {
+  if (currentTab === 'yt_embed') {
+    document.getElementById('ytInputUrl').value = '';
+    document.getElementById('ytCaption').value = '';
+    updateYtEmbed();
+    return;
+  }
+  if (!confirm('確定要清空目前分頁的所有資料嗎？其他分頁不會受影響。')) return;
+  state[currentTab] = [];
+  saveState(); renderEditor(); renderOutputs();
+}
+
+function hardResetAll() {
+  if (!confirm('確定要清除所有瀏覽器暫存資料並強制重新整理嗎？此動作無法復原，建議先匯出 JSON 備份。')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// Standalone YouTube Embed
+function updateYtEmbed() {
+  const url = document.getElementById('ytInputUrl').value;
+  const info = parseYtInfo(url);
+  if (!info) {
+    document.getElementById('ytCodeOut').value = '';
+    document.getElementById('ytPreviewBox').innerHTML = '<span style="color:#9ca3af;">請輸入有效的 YouTube 網址以產生 HTML 與預覽</span>';
+    return;
+  }
+  const aspectSel = document.getElementById('ytAspect');
+  const html = buildYtEmbedHtml(info, aspectSel.value, document.getElementById('ytCaption').value);
+  document.getElementById('ytCodeOut').value = html;
+  document.getElementById('ytPreviewBox').innerHTML = html;
+}
+
+// Init
+renderEditor();
+renderOutputs();
+updateYtEmbed();
+</script>
+</body>
+</html>
