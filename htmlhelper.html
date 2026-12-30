@@ -44,7 +44,6 @@
   .brand { font-weight: 700; font-size: 16px; }
   .container { max-width: 960px; margin: 16px auto; padding: 0 12px; }
 
-  /* Tabs */
   .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
   .tab-btn {
     padding: 10px 16px;
@@ -78,9 +77,9 @@
     color: #374151;
     margin: 10px 0 4px;
   }
-  input[type="text"], input[type="url"], select, textarea {
+  input[type="text"], input[type="url"], input[type="number"], select, textarea {
     width: 100%;
-    font-size: 16px; /* 避免 iPhone 點擊自動放大 */
+    font-size: 16px;
     padding: 9px 10px;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -163,21 +162,44 @@
   <div id="panel-copybox" class="panel active">
     <div class="card">
       <h3>產生 Blogger 讀者一鍵複製框 HTML</h3>
-      <label class="field-label">上方提示標題（選填，留空顯示預設提示）</label>
-      <input type="text" id="cbLabel" placeholder="例如：📋 Discord 複製用文字" oninput="updateCopyBox()">
+      <div class="grid-2">
+        <div>
+          <label class="field-label">上方提示標題（選填，留空顯示預設提示）</label>
+          <input type="text" id="cbLabel" placeholder="例如：📋 霧鎖王國 建築磚塊表" oninput="updateCopyBox()">
+        </div>
+        <div>
+          <label class="field-label">按鈕文字</label>
+          <input type="text" id="cbBtnText" value="複製內容" oninput="updateCopyBox()">
+        </div>
+      </div>
 
-      <label class="field-label">按鈕文字</label>
-      <input type="text" id="cbBtnText" value="複製內容" oninput="updateCopyBox()">
+      <div class="grid-2">
+        <div>
+          <label class="field-label">顯示框高度模式</label>
+          <select id="cbHeightMode" onchange="toggleCustomHeight(); updateCopyBox();">
+            <option value="auto">完整顯示全部文字（不捲動）</option>
+            <option value="200">固定 200px（內框捲動）</option>
+            <option value="300" selected>固定 300px（內框捲動，推薦長表）</option>
+            <option value="400">固定 400px（內框捲動）</option>
+            <option value="500">固定 500px（內框捲動）</option>
+            <option value="custom">自訂高度（px）</option>
+          </select>
+        </div>
+        <div id="cbCustomHeightWrap" style="display:none;">
+          <label class="field-label">自訂高度數值（px）</label>
+          <input type="number" id="cbCustomHeight" value="350" min="80" max="2000" oninput="updateCopyBox()">
+        </div>
+      </div>
 
       <label class="field-label">要讓讀者複製的內容（換行與空格會完整保留）</label>
-      <textarea id="cbContent" placeholder="在這裡貼上你要讓讀者複製的文字、指令、表格或代碼..." oninput="updateCopyBox()"></textarea>
+      <textarea id="cbContent" placeholder="在這裡貼上你的磚塊表、指令、表格或代碼..." oninput="updateCopyBox()"></textarea>
 
       <div class="btn-row">
         <button class="btn-primary" onclick="copyById('cbCodeOut', this)">一鍵複製 HTML</button>
         <button onclick="document.getElementById('cbContent').value='';updateCopyBox();">清空文字</button>
       </div>
       <textarea id="cbCodeOut" class="code-out" readonly></textarea>
-      <div class="hint">已採 Inline CSS 且不寫死 ID，同一篇 Blogger 文章放多個也不會互相干擾。</div>
+      <div class="hint">即使設為固定高度（內框捲動），讀者點擊「複製內容」時依然會完整複製整段文字。</div>
 
       <label class="field-label">即時預覽效果</label>
       <div id="cbPreview" class="preview-box"></div>
@@ -214,7 +236,6 @@
       </div>
     </div>
 
-    <!-- Blogger YouTube HTML Output -->
     <div class="card">
       <h3>Blogger 響應式 YouTube 嵌入 HTML</h3>
       <div class="btn-row" style="margin-top:0;">
@@ -224,7 +245,6 @@
       <div id="ytPreview" class="preview-box"></div>
     </div>
 
-    <!-- Discord List Output -->
     <div class="card">
       <h3>Discord 排版產生器（可累加多筆）</h3>
       <label class="field-label">開場白／前言（選填，留空不輸出）</label>
@@ -258,7 +278,6 @@ function escHtml(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-// Tabs
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -268,7 +287,6 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   });
 });
 
-// Copy helper
 async function copyById(id, btn) {
   const val = document.getElementById(id).value;
   if (!val) return alert('目前沒有可複製的內容');
@@ -289,25 +307,37 @@ async function copyById(id, btn) {
   }
 }
 
-// Tab 1: Blogger Copy Box Generator
+function toggleCustomHeight() {
+  const mode = document.getElementById('cbHeightMode').value;
+  document.getElementById('cbCustomHeightWrap').style.display = mode === 'custom' ? 'block' : 'none';
+}
+
 function updateCopyBox() {
   const label = document.getElementById('cbLabel').value.trim() || '📋 可複製內容（點擊右側按鈕）';
   const btnText = document.getElementById('cbBtnText').value.trim() || '複製內容';
   const content = document.getElementById('cbContent').value;
+  const mode = document.getElementById('cbHeightMode').value;
+
+  let heightCss = '';
+  if (mode === 'custom') {
+    const px = parseInt(document.getElementById('cbCustomHeight').value, 10) || 300;
+    heightCss = `max-height:${px}px;overflow-y:auto;`;
+  } else if (mode !== 'auto') {
+    heightCss = `max-height:${mode}px;overflow-y:auto;`;
+  }
 
   const html = `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:16px 0;max-width:100%;box-sizing:border-box;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
     <span style="font-size:13px;font-weight:700;color:#475569;">${escHtml(label)}</span>
     <button type="button" onclick="(function(btn){var txt=btn.parentNode.nextElementSibling.innerText;var done=function(){var o=btn.innerText;btn.innerText='✅ 已複製！';btn.style.background='#059669';setTimeout(function(){btn.innerText=o;btn.style.background='#2563eb';},1800);};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done).catch(fb);}else{fb();}function fb(){var t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){alert('請手動長按複製');}document.body.removeChild(t);}})(this)" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">${escHtml(btnText)}</button>
   </div>
-  <pre style="margin:0;padding:10px;background:#1e293b;color:#f1f5f9;border-radius:6px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${escHtml(content)}</pre>
+  <pre style="margin:0;padding:10px;background:#1e293b;color:#f1f5f9;border-radius:6px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;${heightCss}font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${escHtml(content)}</pre>
 </div>`;
 
   document.getElementById('cbCodeOut').value = html;
   document.getElementById('cbPreview').innerHTML = html;
 }
 
-// Tab 2: YouTube Embed HTML
 function parseYtInfo(url) {
   if (!url) return null;
   const s = url.trim();
@@ -356,7 +386,6 @@ function clearYtForm() {
   updateYtBlogger();
 }
 
-// Tab 2: Discord List
 function addDcItem() {
   const title = document.getElementById('ytTitle').value.trim();
   const url = document.getElementById('ytUrl').value.trim();
@@ -414,7 +443,6 @@ function saveDcAndRender() {
   document.getElementById('dcCodeOut').value = parts.join('\n\n');
 }
 
-// Init
 updateCopyBox();
 updateYtBlogger();
 saveDcAndRender();
