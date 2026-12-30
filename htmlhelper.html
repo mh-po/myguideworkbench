@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blogger 複製框與 YouTube / DC 排版小工具</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --primary: #2563eb;
+    --ok: #059669;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 50px;
+  }
+  header {
+    background: #111827;
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .brand { font-weight: 700; font-size: 16px; }
+  .container { max-width: 960px; margin: 16px auto; padding: 0 12px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: #374151;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .card h3 { margin: 0 0 12px; font-size: 16px; }
+
+  label.field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #374151;
+    margin: 10px 0 4px;
+  }
+  input[type="text"], input[type="url"], select, textarea {
+    width: 100%;
+    font-size: 16px; /* 避免 iPhone 點擊自動放大 */
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  button {
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    background: #e5e7eb;
+    color: #111827;
+  }
+  button:hover { filter: brightness(0.95); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { font-size: 12px; padding: 5px 10px; }
+
+  .code-out {
+    width: 100%;
+    min-height: 160px;
+    margin-top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    background: #111827;
+    color: #f3f4f6;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+  }
+  .preview-box {
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px dashed #9ca3af;
+    border-radius: 8px;
+    background: #fff;
+    overflow-x: auto;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .dc-item {
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dc-item-info { flex: 1; font-size: 13px; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">🧰 Blogger 複製框 & YouTube / DC 排版工具</div>
+    <button class="btn-danger btn-sm" onclick="if(confirm('確定清除所有暫存並重新整理？')){localStorage.clear();location.reload();}">清快取／重設</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="copybox">📋 Blogger 一鍵複製框</button>
+    <button class="tab-btn" data-tab="ytdc">🎬 YouTube 嵌入 & DC 排版</button>
+  </div>
+
+  <!-- 分頁 1：Blogger 一鍵複製框生成器 -->
+  <div id="panel-copybox" class="panel active">
+    <div class="card">
+      <h3>產生 Blogger 讀者一鍵複製框 HTML</h3>
+      <label class="field-label">上方提示標題（選填，留空顯示預設提示）</label>
+      <input type="text" id="cbLabel" placeholder="例如：📋 Discord 複製用文字" oninput="updateCopyBox()">
+
+      <label class="field-label">按鈕文字</label>
+      <input type="text" id="cbBtnText" value="複製內容" oninput="updateCopyBox()">
+
+      <label class="field-label">要讓讀者複製的內容（換行與空格會完整保留）</label>
+      <textarea id="cbContent" placeholder="在這裡貼上你要讓讀者複製的文字、指令、表格或代碼..." oninput="updateCopyBox()"></textarea>
+
+      <div class="btn-row">
+        <button class="btn-primary" onclick="copyById('cbCodeOut', this)">一鍵複製 HTML</button>
+        <button onclick="document.getElementById('cbContent').value='';updateCopyBox();">清空文字</button>
+      </div>
+      <textarea id="cbCodeOut" class="code-out" readonly></textarea>
+      <div class="hint">已採 Inline CSS 且不寫死 ID，同一篇 Blogger 文章放多個也不會互相干擾。</div>
+
+      <label class="field-label">即時預覽效果</label>
+      <div id="cbPreview" class="preview-box"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 2：YouTube 嵌入 HTML & Discord 排版 -->
+  <div id="panel-ytdc" class="panel">
+    <div class="card">
+      <h3>單筆輸入（同時產生 Blogger HTML 與加入 DC 清單）</h3>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">標題（頻道名／影片標題／文章名）</label>
+          <input type="text" id="ytTitle" placeholder="例如：Kei広域" oninput="updateYtBlogger()">
+        </div>
+        <div>
+          <label class="field-label">影片比例（僅 Blogger 嵌入用）</label>
+          <select id="ytAspect" onchange="updateYtBlogger()">
+            <option value="16:9">橫向 16:9（一般影片）</option>
+            <option value="9:16">直向 9:16（YouTube Shorts）</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="field-label">網址（支援一般 YouTube / youtu.be / Shorts / &t= 或一般網站連結）</label>
+      <input type="url" id="ytUrl" placeholder="https://youtube.com/..." oninput="updateYtBlogger()">
+
+      <label class="field-label">影片／頻道說明文字（選填，留空不顯示）</label>
+      <input type="text" id="ytDesc" placeholder="例如：各類資料，技能測試，奶媽/笛子教學［日語］" oninput="updateYtBlogger()">
+
+      <div class="btn-row">
+        <button class="btn-ok" onclick="addDcItem()">＋ 加入下方 Discord 清單</button>
+        <button onclick="clearYtForm()">清空輸入框</button>
+      </div>
+    </div>
+
+    <!-- Blogger YouTube HTML Output -->
+    <div class="card">
+      <h3>Blogger 響應式 YouTube 嵌入 HTML</h3>
+      <div class="btn-row" style="margin-top:0;">
+        <button class="btn-primary btn-sm" onclick="copyById('ytHtmlOut', this)">一鍵複製 Blogger HTML</button>
+      </div>
+      <textarea id="ytHtmlOut" class="code-out" readonly></textarea>
+      <div id="ytPreview" class="preview-box"></div>
+    </div>
+
+    <!-- Discord List Output -->
+    <div class="card">
+      <h3>Discord 排版產生器（可累加多筆）</h3>
+      <label class="field-label">開場白／前言（選填，留空不輸出）</label>
+      <textarea id="dcIntro" style="min-height:95px;" oninput="saveDcAndRender()">✦
+** ✧ 建議開啟正常瀏覽器瀏覽網站。**
+** ✦ 本篇僅分享一些我曾看過、講解遊戲機制的頻道，並非宣傳。
+✧ 世上有很多好頻道，以下只是隨機整理幾個比較實用的例子。
+✦ 歡迎大家介紹你看過的好頻道。**</textarea>
+
+      <div id="dcListWrap"></div>
+
+      <div class="btn-row">
+        <button class="btn-primary" onclick="copyById('dcCodeOut', this)">一鍵複製 Discord 全文</button>
+        <button class="btn-danger btn-sm" onclick="if(confirm('確定清空 Discord 清單？')){dcItems=[];saveDcAndRender();}">清空清單</button>
+      </div>
+      <textarea id="dcCodeOut" class="code-out" style="min-height:200px;" readonly></textarea>
+      <div class="hint">格式會自動套用：<code>- 標題</code>、網址、<code>-# ※說明文字</code>（有填說明才會加 <code>-# ※</code> 行）。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DC_STORE_KEY = 'yt_dc_tool_list_v1';
+let dcItems = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(DC_STORE_KEY));
+  if (Array.isArray(saved)) dcItems = saved;
+} catch (e) {}
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Copy helper
+async function copyById(id, btn) {
+  const val = document.getElementById(id).value;
+  if (!val) return alert('目前沒有可複製的內容');
+  const done = () => {
+    if (!btn) return;
+    const old = btn.innerText;
+    btn.innerText = '✅ 已複製！';
+    setTimeout(() => btn.innerText = old, 1500);
+  };
+  try {
+    await navigator.clipboard.writeText(val);
+    done();
+  } catch {
+    const el = document.getElementById(id);
+    el.select();
+    document.execCommand('copy');
+    done();
+  }
+}
+
+// Tab 1: Blogger Copy Box Generator
+function updateCopyBox() {
+  const label = document.getElementById('cbLabel').value.trim() || '📋 可複製內容（點擊右側按鈕）';
+  const btnText = document.getElementById('cbBtnText').value.trim() || '複製內容';
+  const content = document.getElementById('cbContent').value;
+
+  const html = `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:16px 0;max-width:100%;box-sizing:border-box;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+    <span style="font-size:13px;font-weight:700;color:#475569;">${escHtml(label)}</span>
+    <button type="button" onclick="(function(btn){var txt=btn.parentNode.nextElementSibling.innerText;var done=function(){var o=btn.innerText;btn.innerText='✅ 已複製！';btn.style.background='#059669';setTimeout(function(){btn.innerText=o;btn.style.background='#2563eb';},1800);};if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done).catch(fb);}else{fb();}function fb(){var t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){alert('請手動長按複製');}document.body.removeChild(t);}})(this)" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">${escHtml(btnText)}</button>
+  </div>
+  <pre style="margin:0;padding:10px;background:#1e293b;color:#f1f5f9;border-radius:6px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${escHtml(content)}</pre>
+</div>`;
+
+  document.getElementById('cbCodeOut').value = html;
+  document.getElementById('cbPreview').innerHTML = html;
+}
+
+// Tab 2: YouTube Embed HTML
+function parseYtInfo(url) {
+  if (!url) return null;
+  const s = url.trim();
+  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (!m) return null;
+  let start = 0;
+  const tm = s.match(/[?&](?:t|start)=(\d+)/);
+  if (tm) start = parseInt(tm[1], 10);
+  return { id: m[1], start };
+}
+
+function updateYtBlogger() {
+  const title = document.getElementById('ytTitle').value.trim();
+  const url = document.getElementById('ytUrl').value.trim();
+  const desc = document.getElementById('ytDesc').value.trim();
+  const aspect = document.getElementById('ytAspect').value;
+  const info = parseYtInfo(url);
+
+  if (!info) {
+    document.getElementById('ytHtmlOut').value = '';
+    document.getElementById('ytPreview').innerHTML = '<span style="color:#6b7280;font-size:13px;">請輸入有效的 YouTube 影片網址（若是頻道或一般網站連結，可直接按「＋ 加入下方 Discord 清單」）。</span>';
+    return;
+  }
+
+  const ratio = aspect === '9:16' ? '9 / 16' : '16 / 9';
+  const maxW = aspect === '9:16' ? '360px' : '720px';
+  const src = `https://www.youtube.com/embed/${info.id}${info.start ? '?start=' + info.start : ''}`;
+
+  let html = '';
+  if (title) {
+    html += `<div style="text-align:center;font-size:16px;font-weight:700;color:#111827;margin:14px 0 6px;">${escHtml(title)}</div>\n`;
+  }
+  html += `<div style="position:relative;width:100%;max-width:${maxW};margin:6px auto 10px;aspect-ratio:${ratio};background:#000;border-radius:8px;overflow:hidden;"><iframe src="${src}" title="${escHtml(title || 'YouTube video player')}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share" allowfullscreen loading="lazy"></iframe></div>`;
+  if (desc) {
+    html += `\n<p style="text-align:center;font-size:13px;color:#666666;margin:4px 0 14px;">${escHtml(desc)}</p>`;
+  }
+
+  document.getElementById('ytHtmlOut').value = html;
+  document.getElementById('ytPreview').innerHTML = html;
+}
+
+function clearYtForm() {
+  document.getElementById('ytTitle').value = '';
+  document.getElementById('ytUrl').value = '';
+  document.getElementById('ytDesc').value = '';
+  updateYtBlogger();
+}
+
+// Tab 2: Discord List
+function addDcItem() {
+  const title = document.getElementById('ytTitle').value.trim();
+  const url = document.getElementById('ytUrl').value.trim();
+  const desc = document.getElementById('ytDesc').value.trim();
+  if (!title && !url) return alert('請至少填寫「標題」或「網址」');
+  dcItems.push({ title, url, desc });
+  saveDcAndRender();
+}
+
+function removeDcItem(i) {
+  dcItems.splice(i, 1);
+  saveDcAndRender();
+}
+
+function moveDcItem(i, dir) {
+  const n = i + dir;
+  if (n < 0 || n >= dcItems.length) return;
+  [dcItems[i], dcItems[n]] = [dcItems[n], dcItems[i]];
+  saveDcAndRender();
+}
+
+function saveDcAndRender() {
+  try { localStorage.setItem(DC_STORE_KEY, JSON.stringify(dcItems)); } catch (e) {}
+  const wrap = document.getElementById('dcListWrap');
+  wrap.innerHTML = dcItems.map((it, i) => `
+    <div class="dc-item">
+      <div class="dc-item-info">
+        <b>- ${escHtml(it.title || '（無標題）')}</b><br>
+        ${escHtml(it.url)}
+        ${it.desc ? `<br><span style="color:#6b7280;">※${escHtml(it.desc)}</span>` : ''}
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-sm" onclick="moveDcItem(${i},-1)">↑</button>
+        <button class="btn-sm" onclick="moveDcItem(${i},1)">↓</button>
+        <button class="btn-danger btn-sm" onclick="removeDcItem(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  const intro = document.getElementById('dcIntro').value.trim();
+  const blocks = dcItems.map(it => {
+    const lines = [];
+    lines.push(`- ${it.title || ''}`.trimEnd());
+    if (it.url) lines.push(it.url);
+    if (it.desc) {
+      const note = it.desc.startsWith('※') ? it.desc : '※' + it.desc;
+      lines.push(`-# ${note}`);
+    }
+    return lines.join('\n');
+  });
+
+  const parts = [];
+  if (intro) parts.push(intro);
+  if (blocks.length) parts.push(blocks.join('\n\n'));
+  document.getElementById('dcCodeOut').value = parts.join('\n\n');
+}
+
+// Init
+updateCopyBox();
+updateYtBlogger();
+saveDcAndRender();
+</script>
+</body>
+</html>
